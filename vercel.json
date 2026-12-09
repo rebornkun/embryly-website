@@ -1,0 +1,6 @@
+{
+  "buildCommand": "python3 blog_build.py",
+  "installCommand": "",
+  "outputDirectory": ".",
+  "framework": null
+}

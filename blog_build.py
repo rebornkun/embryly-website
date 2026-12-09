@@ -26,7 +26,37 @@ def build(root):
     header, footer = shared['header'], shared['footer']
     esc = html.escape
     checked = config['checked_date']
+    articles = {}
+    for t in topics:
+        t.setdefault('date', config.get('date_published'))
+        t.setdefault('checked', checked)
+        t.setdefault('image', f"assets/blog/{t['slug']}.jpg")
+        t['extra_sources'] = []
+        articles[t['slug']] = (data/'articles'/f"{t['slug']}.md").read_text()
+    posts_dir = data / 'posts'
+    for path in sorted(posts_dir.glob('*.md')) if posts_dir.exists() else []:
+        text = path.read_text()
+        if not text.startswith('---\n'):
+            raise ValueError(f'{path.name}: missing front matter')
+        head, body = text[4:].split('\n---\n', 1)
+        meta = json.loads(head)
+        for key in ('slug','title','description','category','date','alt','related','sources'):
+            if key not in meta: raise ValueError(f'{path.name}: missing {key}')
+        if meta['slug'] != path.stem: raise ValueError(f'{path.name}: slug must match file name')
+        if meta['slug'] in articles: raise ValueError(f'duplicate slug {meta["slug"]}')
+        meta.setdefault('checked', meta['date'])
+        meta.setdefault('image', f"assets/blog/{meta['slug']}.webp")
+        if not (root / meta['image']).exists(): raise ValueError(f'{path.name}: cover {meta["image"]} missing')
+        meta['extra_sources'] = meta.pop('sources')
+        descriptions[meta['slug']] = meta['description']
+        topics.append(meta)
+        articles[meta['slug']] = body
+    for t in topics:
+        for r in t['related']:
+            if r not in articles: raise ValueError(f"{t['slug']}: unknown related slug {r}")
+    topics.sort(key=lambda t: t.get('date') or '', reverse=True)
     by_slug = {t['slug']:t for t in topics}
+    longdate = lambda d: __import__('datetime').date.fromisoformat(d).strftime('%B %-d, %Y')
     ledger = []
 
     def source_url(key):
@@ -43,10 +73,23 @@ def build(root):
     def markdown(text):
         blocks=[]
         for part in text.strip().split('\n\n'):
+            part=part.strip()
+            lines=part.split('\n')
             if part.startswith('## '):
                 title=part[3:].strip()
                 anchor=re.sub(r'[^a-z0-9]+','-',title.lower()).strip('-')
                 blocks.append(f'<h2 id="{anchor}">{inline(title)}</h2>')
+            elif part.startswith('### '):
+                blocks.append(f'<h3>{inline(part[4:].strip())}</h3>')
+            elif all(l.startswith('- ') for l in lines):
+                blocks.append('<ul>'+''.join(f'<li>{inline(l[2:].strip())}</li>' for l in lines)+'</ul>')
+            elif all(re.match(r'\d+\. ',l) for l in lines):
+                blocks.append('<ol>'+''.join(f'<li>{inline(re.sub(r"^[0-9]+[.] ","",l).strip())}</li>' for l in lines)+'</ol>')
+            elif all(l.startswith('|') for l in lines) and len(lines)>=3:
+                cells=lambda l:[c.strip() for c in l.strip().strip('|').split('|')]
+                head=''.join(f'<th scope="col">{inline(c)}</th>' for c in cells(lines[0]))
+                rows=''.join('<tr>'+''.join(f'<td>{inline(c)}</td>' for c in cells(l))+'</tr>' for l in lines[2:])
+                blocks.append(f'<div class="journal-table"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>')
             else: blocks.append('<p>'+inline(part.replace('\n',' '))+'</p>')
         return blocks
 
@@ -61,32 +104,33 @@ def build(root):
 
     def card(t):
         slug=t['slug']
-        return f'<a class="journal-card" data-category="{esc(t["category"],quote=True)}" data-search="{esc((t["title"]+" "+descriptions[slug]).lower(),quote=True)}" href="{slug}.html"><div class="journal-card-image"><img src="../assets/blog/{slug}.jpg" width="1536" height="1024" loading="lazy" decoding="async" alt="{esc(t["alt"],quote=True)}"></div><span class="meta">{esc(t["category"])}</span><h2>{esc(t["title"])}</h2><p>{esc(descriptions[slug])}</p><span class="journal-read">Read the guide <span aria-hidden="true">↗</span></span></a>'
+        return f'<a class="journal-card" data-category="{esc(t["category"],quote=True)}" data-search="{esc((t["title"]+" "+descriptions[slug]).lower(),quote=True)}" href="{slug}.html"><div class="journal-card-image"><img src="../{t["image"]}" width="1536" height="1024" loading="lazy" decoding="async" alt="{esc(t["alt"],quote=True)}"></div><span class="meta">{esc(t["category"])}</span><h2>{esc(t["title"])}</h2><p>{esc(descriptions[slug])}</p><span class="journal-read">Read the guide <span aria-hidden="true">↗</span></span></a>'
 
     def page(path,title,description,content,image=None,schema=None):
         url=origin+'/'+path
         image=image or 'assets/blog/sushi-while-pregnant.jpg'
         robot='index,follow' if config['indexable'] else 'noindex,follow'
         schema_tag='' if not schema else '<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('</','<\\/')+'</script>'
-        document=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf7f2"><title>{esc(title)} | Embryly</title><meta name="description" content="{esc(description,quote=True)}"><meta name="robots" content="{robot}"><link rel="canonical" href="{url}"><meta property="og:type" content="{'article' if schema else 'website'}"><meta property="og:title" content="{esc(title,quote=True)}"><meta property="og:description" content="{esc(description,quote=True)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{origin}/{image}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/site.css?v=20260926-portraits"><link rel="stylesheet" href="../assets/blog.css?v=20261014">{schema_tag}<script defer src="../assets/site.js?v=20260926-portraits"></script><script defer src="../assets/blog.js?v=20261014"></script></head><body>{header('../')}<main id="main">{content}</main>{footer('../')}</body></html>'''
+        document=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf7f2"><title>{esc(title)} | Embryly</title><meta name="description" content="{esc(description,quote=True)}"><meta name="robots" content="{robot}"><link rel="canonical" href="{url}"><meta property="og:type" content="{'article' if schema else 'website'}"><meta property="og:title" content="{esc(title,quote=True)}"><meta property="og:description" content="{esc(description,quote=True)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{origin}/{image}"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/site.css?v=20260926-portraits"><link rel="stylesheet" href="../assets/blog.css?v=20261209">{schema_tag}<script defer src="../assets/site.js?v=20260926-portraits"></script><script defer src="../assets/blog.js?v=20261014"></script></head><body>{header('../')}<main id="main">{content}</main>{footer('../')}</body></html>'''
         (root/path).write_text(document)
 
     for t in topics:
         slug=t['slug']
-        raw=(data/'articles'/f'{slug}.md').read_text()
+        raw=articles[slug]
         count=len(re.findall(r'\b[\w’]+\b',re.sub(r'\[([^]]+)\]\([^)]+\)',r'\1',raw)))
         blocks=markdown(raw)
         used=list(dict.fromkeys(re.findall(r'\]\(source:([a-z]+)\)',raw)))
         toc=''.join(f'<a href="#{re.sub(r"[^a-z0-9]+","-",h.lower()).strip("-")}">{esc(h)}</a>' for h in re.findall(r'^## (.+)$',raw,re.M))
-        refs=''.join(f'<li><a href="{esc(source_url(k),quote=True)}">{esc(sources[k]["title"])}</a></li>' for k in used)
+        refs=''.join(f'<li><a href="{esc(source_url(k),quote=True)}">{esc(sources[k]["title"])}</a></li>' for k in used)+''.join(f'<li><a href="{esc(s["url"],quote=True)}">{esc(s["title"])}</a></li>' for s in t['extra_sources'])
         related=''.join(card(by_slug[s]) for s in t['related'])
-        image=f'assets/blog/{slug}.jpg'
+        image=t['image']
         post={'@type':'BlogPosting','headline':t['title'],'description':descriptions[slug],
               'author':{'@type':'Organization','name':'Embryly Editorial Team'},
               'publisher':{'@type':'Organization','name':'Embryly'},'inLanguage':'en-US',
               'mainEntityOfPage':origin+f'/blog/{slug}.html','image':origin+'/'+image,
               'dateModified':config['date_modified'],'wordCount':count,'articleSection':t['category']}
-        if config.get('date_published'):post['datePublished']=config['date_published']
+        post['dateModified']=t['checked'] if t['checked']>(t['date'] or '') else (t['date'] or config['date_modified'])
+        if t.get('date'):post['datePublished']=t['date']
         schema={'@context':'https://schema.org','@graph':[post,{'@type':'BreadcrumbList','itemListElement':[
             {'@type':'ListItem','position':1,'name':'Home','item':origin+'/index.html'},
             {'@type':'ListItem','position':2,'name':'Journal','item':origin+'/blog/index.html'},
@@ -94,15 +138,15 @@ def build(root):
         from datetime import date
         editorial=date.fromisoformat(t['editorial_date']).strftime('%B %-d, %Y') if t.get('editorial_date') else None
         date_line=f'Editorial date: {editorial} · ' if editorial else ''
-        publication_line=f'Published {date.fromisoformat(config["date_published"]).strftime("%B %-d, %Y")} · ' if config.get('date_published') else ''
-        body=f'''<article class="journal-article"><header class="journal-article-heading"><a class="text-link" href="index.html">← The Embryly journal</a><p class="meta">{esc(t['category'])} · {math.ceil(count/200)} min read</p><h1>{esc(t['title'])}</h1><p class="journal-deck">{esc(descriptions[slug])}</p><p class="journal-byline">Embryly Editorial Team<br>{date_line}{publication_line}Sources checked October 14, 2026</p></header><div class="journal-body"><div class="journal-answer">{blocks[0]}</div>{cta(t)}<figure class="journal-cover"><img src="../{image}" width="1536" height="1024" alt="{esc(t['alt'],quote=True)}" fetchpriority="high" decoding="async"></figure><nav class="journal-toc" aria-label="In this article"><strong>In this article</strong>{toc}</nav>{''.join(blocks[1:])}<aside class="journal-note">General educational guidance based on US sources. Your care team can advise on individual circumstances. Artwork is illustrative.</aside><section class="journal-sources" aria-labelledby="sources-title"><h2 id="sources-title">Sources</h2><ul>{refs}</ul></section>{cta(t).replace('id="app-soon"','id="app-soon-end"').replace('aria-describedby="app-soon"','aria-describedby="app-soon-end"')}<section class="journal-related" aria-labelledby="related-title"><h2 id="related-title">A little more reading</h2><div class="journal-grid">{related}</div></section></div></article>'''
+        publication_line=f'Published {longdate(t["date"])} · ' if t.get('date') else ''
+        body=f'''<article class="journal-article"><header class="journal-article-heading"><a class="text-link" href="index.html">← The Embryly journal</a><p class="meta">{esc(t['category'])} · {math.ceil(count/200)} min read</p><h1>{esc(t['title'])}</h1><p class="journal-deck">{esc(descriptions[slug])}</p><p class="journal-byline">Embryly Editorial Team<br>{date_line}{publication_line}Sources checked {longdate(t['checked'])}</p></header><div class="journal-body"><div class="journal-answer">{blocks[0]}</div>{cta(t)}<figure class="journal-cover"><img src="../{image}" width="1536" height="1024" alt="{esc(t['alt'],quote=True)}" fetchpriority="high" decoding="async"></figure><nav class="journal-toc" aria-label="In this article"><strong>In this article</strong>{toc}</nav>{''.join(blocks[1:])}<aside class="journal-note">General educational guidance based on US sources. Your care team can advise on individual circumstances. Artwork is illustrative.</aside><section class="journal-sources" aria-labelledby="sources-title"><h2 id="sources-title">Sources</h2><ul>{refs}</ul></section>{cta(t).replace('id="app-soon"','id="app-soon-end"').replace('aria-describedby="app-soon"','aria-describedby="app-soon-end"')}<section class="journal-related" aria-labelledby="related-title"><h2 id="related-title">A little more reading</h2><div class="journal-grid">{related}</div></section></div></article>'''
         page(f'blog/{slug}.html',t['title'],descriptions[slug],body,image,schema)
-        ledger.append({**t,'description':descriptions[slug],'word_count':count,'sources_used':used,'checked_date':checked,'status':'local preview','measured_search_volume':None,'published_date':config.get('date_published')})
+        ledger.append({**t,'description':descriptions[slug],'word_count':count,'sources_used':used,'checked_date':t['checked'],'status':'published','measured_search_volume':None,'published_date':t.get('date')})
 
     categories=list(dict.fromkeys(t['category'] for t in topics))
     filters='<button data-filter="All" aria-pressed="true">All</button>'+''.join(f'<button data-filter="{esc(c,quote=True)}" aria-pressed="false">{esc(c)}</button>' for c in categories)
-    content=f'''<section class="journal-intro"><span class="eyebrow">THE EMBRYLY JOURNAL</span><h1>Food questions.<br><em>A little more clarity.</em></h1><p>Practical answers for the shop, the kitchen and the moment you wonder, “Can I eat this?”</p></section><section class="journal-library" aria-label="Article library"><label class="journal-search"><span>Find a food or question</span><input type="search" id="journal-search" placeholder="Try sushi, cheese or coffee" autocomplete="off"></label><div class="journal-filters" aria-label="Filter articles">{filters}</div><p class="journal-count" role="status" aria-live="polite">30 guides to explore</p><div class="journal-grid" id="journal-grid">{''.join(card(t) for t in topics)}</div><p id="journal-empty" hidden>No matching guides yet. Try another food or choose All.</p><section class="journal-foundations"><h2>Start with the bigger picture</h2><a href="pregnancy-food-safety.html">A calmer guide to pregnancy food safety ↗</a><a href="pregnancy-meal-planning.html">A flexible approach to pregnancy meal planning ↗</a></section></section>'''
-    page('blog/index.html','Pregnancy Food Safety Guides and Meal Ideas','Explore 30 practical pregnancy food guides, from sushi and cheese to seasonal food questions and everyday meal ideas.',content)
+    content=f'''<section class="journal-intro"><span class="eyebrow">THE EMBRYLY JOURNAL</span><h1>Food questions.<br><em>A little more clarity.</em></h1><p>Practical answers for the shop, the kitchen and the moment you wonder, “Can I eat this?”</p></section><section class="journal-library" aria-label="Article library"><label class="journal-search"><span>Find a food or question</span><input type="search" id="journal-search" placeholder="Try sushi, cheese or coffee" autocomplete="off"></label><div class="journal-filters" aria-label="Filter articles">{filters}</div><p class="journal-count" role="status" aria-live="polite">{len(topics)} guides to explore</p><div class="journal-grid" id="journal-grid">{''.join(card(t) for t in topics)}</div><p id="journal-empty" hidden>No matching guides yet. Try another food or choose All.</p><section class="journal-foundations"><h2>Start with the bigger picture</h2><a href="pregnancy-food-safety.html">A calmer guide to pregnancy food safety ↗</a><a href="pregnancy-meal-planning.html">A flexible approach to pregnancy meal planning ↗</a></section></section>'''
+    page('blog/index.html','Pregnancy Food Safety Guides and Meal Ideas',f'Explore {len(topics)} practical pregnancy food guides, from sushi and cheese to seasonal food questions and everyday meal ideas.',content)
     (data/'editorial-ledger.json').write_text(json.dumps(ledger,indent=2,ensure_ascii=False))
     ns='http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('',ns)
@@ -113,11 +157,11 @@ def build(root):
             loc.text=loc.text.replace('https://embryly-website.vercel.app',origin)
     for item in list(tree.getroot()):
         loc=item.find(f'{{{ns}}}loc')
-        if loc is not None and any(loc.text==origin+f'/blog/{t["slug"]}.html' for t in topics):tree.getroot().remove(item)
+        if loc is not None and (any(loc.text==origin+f'/blog/{t["slug"]}.html' for t in topics) or (loc.text.startswith(origin+'/blog/') and not (root/loc.text[len(origin)+1:]).exists())):tree.getroot().remove(item)
     for t in topics:
         entry=ET.SubElement(tree.getroot(),f'{{{ns}}}url')
         ET.SubElement(entry,f'{{{ns}}}loc').text=origin+f'/blog/{t["slug"]}.html'
-        ET.SubElement(entry,f'{{{ns}}}lastmod').text=config['date_modified']
+        ET.SubElement(entry,f'{{{ns}}}lastmod').text=max(t.get('date') or '',t['checked'])
     tree.write(sitemap,encoding='utf-8',xml_declaration=True)
     # Keep shared website metadata and the original introductory guides consistent.
     icon_links='<link rel="icon" href="{prefix}assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="{prefix}assets/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="{prefix}assets/apple-touch-icon.png" sizes="180x180">'
@@ -129,9 +173,11 @@ def build(root):
         text=text.replace('https://embryly-website.vercel.app',origin)
         text=re.sub(r'<meta name="robots" content="[^"]+">',f'<meta name="robots" content="{"index,follow" if config["indexable"] else "noindex,follow"}">',text)
         if document.parent.name=='blog':
-            if 'assets/blog.css?' not in text:text=text.replace('</head>','<link rel="stylesheet" href="../assets/blog.css?v=20261014"></head>')
+            if 'assets/blog.css?' not in text:text=text.replace('</head>','<link rel="stylesheet" href="../assets/blog.css?v=20261209"></head>')
             if 'assets/blog-launch.css?' not in text:text=text.replace('</head>','<link rel="stylesheet" href="../assets/blog-launch.css?v=20261014"></head>')
             text=re.sub(r'<p><a class="text-link" href="../index.html#download">Explore Embryly ↗</a><br>.*?</p>',cta(),text)
+        if document==root/'index.html' and app_url:
+            text=re.sub(r'<a class="button" href="contact.html[?]topic=availability"\s*>Ask about availability <span aria-hidden="true">↗</span></a\s*>',f'<a class="button" href="{esc(app_url,quote=True)}">Download on the App Store <span aria-hidden="true">↗</span></a>',text)
         if document==root/'index.html' and config.get('google_site_verification'):
             text=re.sub(r'<meta name="google-site-verification"[^>]*>','',text)
             text=text.replace('</head>',f'<meta name="google-site-verification" content="{esc(config["google_site_verification"],quote=True)}"></head>')
