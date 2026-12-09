@@ -171,7 +171,8 @@ def build(root):
         text=re.sub(r'<link\b[^>]*\brel="(?:icon|apple-touch-icon)"[^>]*>','',text)
         text=text.replace('</head>',icon_links.format(prefix=prefix)+'</head>')
         text=text.replace('https://embryly-website.vercel.app',origin)
-        text=re.sub(r'<meta name="robots" content="[^"]+">',f'<meta name="robots" content="{"index,follow" if config["indexable"] else "noindex,follow"}">',text)
+        text=re.sub(r'<meta name="robots" content="[^"]+"\s*/?>',f'<meta name="robots" content="{"index,follow" if config["indexable"] else "noindex,follow"}">',text)
+        if 'rel="canonical"' not in text:text=text.replace('</head>',f'<link rel="canonical" href="{origin}/{document.relative_to(root).as_posix()}"></head>',1)
         if document.parent.name=='blog':
             text=re.sub(r'assets/blog\.css\?v=[0-9a-z-]+','assets/blog.css?v=20261210',text)
             text=re.sub(r'assets/blog-launch\.css\?v=[0-9a-z-]+','assets/blog-launch.css?v=20261210',text)
