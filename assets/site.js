@@ -1,3 +1,5 @@
+// Keep the footer copyright year current without a manual edit each January.
+document.querySelectorAll('[data-year]').forEach(el=>{el.textContent=new Date().getFullYear();});
 const toggle=document.querySelector('.menu-toggle');
 const menu=document.querySelector('.nav-links');
 if(toggle&&menu){toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));menu.classList.toggle('open',open);toggle.textContent=open?'Close':'Menu';});menu.addEventListener('click',e=>{if(e.target.closest('a')){menu.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='Menu';}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){menu.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='Menu';toggle.focus();}});}

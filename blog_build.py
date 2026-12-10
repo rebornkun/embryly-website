@@ -180,7 +180,10 @@ def build(root):
             if 'assets/blog-launch.css?' not in text:text=text.replace('</head>','<link rel="stylesheet" href="../assets/blog-launch.css?v=20261210"></head>')
             text=re.sub(r'<p>\s*<a class="text-link" href="../index.html#download"\s*>Explore Embryly ↗</a\s*><br\s*/?>.*?</p>',lambda m:cta(),text,flags=re.S)
             text=re.sub(r'<p class="meta">Embryly Editorial Team · ([A-Z][a-z]+ \d{1,2}, \d{4})</p>',lambda m:byline(__import__('datetime').datetime.strptime(m[1],'%B %d, %Y').date().isoformat()),text)
-            if app_url:text=re.sub(r'<a class="button" href="../index.html#download"\s*>Download app',f'<a class="button" href="{esc(app_url,quote=True)}">Download app',text)
+        # The header Download app button goes straight to the App Store on every page.
+        if app_url:text=re.sub(r'<a class="button" href="(?:\.\./)?index\.html#download"\s*>Download app',f'<a class="button" href="{esc(app_url,quote=True)}">Download app',text)
+        # The copyright year is stamped at build time, then kept current in the browser by assets/site.js.
+        text=re.sub(r'Embryly © (?:<span data-year>)?\d{4}(?:</span>)?\.',f'Embryly © <span data-year>{__import__("datetime").date.today().year}</span>.',text)
         if document==root/'index.html' and app_url:
             text=re.sub(r'<a class="button" href="contact.html[?]topic=availability"\s*>Ask about availability <span aria-hidden="true">↗</span></a\s*>',f'<a class="button" href="{esc(app_url,quote=True)}">Download on the App Store <span aria-hidden="true">↗</span></a>',text)
         if document==root/'index.html' and config.get('google_site_verification'):
