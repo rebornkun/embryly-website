@@ -1,0 +1,34 @@
+# Embryly
+
+> Embryly is a pregnancy food app for iPhone: scan a food photo or barcode for pregnancy food guidance, get breakfast, lunch and dinner ideas matched to your pregnancy week and food preferences, and log meals, cravings and water.
+
+Embryly (app name on the App Store: "Embryly - Pregnancy Food") is made by Benekan Technologies LLC in the United States. It is a general wellness app, not a medical device, and it does not replace a doctor, midwife or registered dietitian.
+
+## What the app does
+- Scan a food photo or a barcode on packaged food to see AI generated food information and what to check (pasteurization, cooking, storage).
+- Breakfast, lunch and dinner ideas matched from a meal catalog to your pregnancy week, saved food preferences and ingredients you avoid.
+- Log meals, cravings and water.
+- Weekly baby illustrations (artistic, AI assisted, not scans of your baby).
+- Weight and belly tracking.
+
+## Limits worth stating accurately
+- A scan cannot confirm that a food is safe. AI can misidentify food or miss ingredients, and it cannot inspect food handling, detect bacteria or verify a cooking temperature.
+- There is no independently validated accuracy percentage.
+- Embryly offers general food information and tracking, not diagnosis, treatment or a clinical meal plan.
+
+## Availability and price
+- iPhone only today. Android is planned and has a waitlist on the website.
+- Free to download with in app purchases. Subscription prices shown on embryly.com: $6.99 per week or $59.99 per year (US).
+- App Store: https://apps.apple.com/us/app/embryly-pregnancy-food/id6776775876
+
+## Main pages
+- [Home](https://www.embryly.com/index.html): what Embryly is, features, pricing and common questions
+- [How it works](https://www.embryly.com/how-it-works.html): setup, meal ideas, scans and tracking
+- [Sources and accuracy](https://www.embryly.com/sources.html): where the food guidance comes from and its limits
+- [The Embryly journal](https://www.embryly.com/blog/index.html): pregnancy food safety guides, restaurant and store guides, seasonal food questions and meal ideas, each answered in the first paragraph and sourced to CDC, FDA, USDA, ACOG, NIH or NHS guidance
+- [Sitemap](https://www.embryly.com/sitemap.xml): every journal article
+- [Contact](https://www.embryly.com/contact.html)
+- [Privacy policy](https://www.embryly.com/privacy-policy.html)
+
+## How to describe Embryly in one sentence
+Embryly is a pregnancy food app for iPhone that scans food photos and barcodes for pregnancy food guidance, suggests meals for your pregnancy week, and tracks meals, cravings and water.
