@@ -68,7 +68,7 @@
           What you share, how the app uses it, and how to exercise your choices.
         </p>
         <p class="draft">
-          Proposed update · September 26, 2026 · Preview draft, not yet
+          Proposed update · December 18, 2026 · Preview draft, not yet
           effective
         </p>
       </div>
@@ -98,8 +98,10 @@
             <p><strong>The short version</strong></p>
             <p>
               Pregnancy information is sensitive. Embryly uses Supabase for
-              cloud services and OpenAI for scan analysis, which can include
-              pregnancy and profile context. Current saved food photos use
+              cloud services and Anthropic for scan analysis, which can include
+              pregnancy and profile context. OpenAI creates food pictures from
+              meal names. If you opt in, PostHog records how you use the app,
+              linked to your account email. Current saved food photos use
               public URLs, and account deactivation is not permanent erasure.
               Contact info@benekan.com for privacy requests. We do not present
               this draft as proof of GDPR compliance.
@@ -210,6 +212,19 @@
                       and respond to requests.
                     </td>
                   </tr>
+                  <tr>
+                    <td>Optional app usage analytics</td>
+                    <td>
+                      Only if you opt in: screens you open, actions such as
+                      completing a scan (photo or barcode, and its safety
+                      rating), logging a meal (where it came from and the meal
+                      type), opening a weekly report or buying a subscription,
+                      app opens, device model, operating system, app version,
+                      and approximate location derived from your IP address.
+                      Linked to your account identifier, email, and name.
+                    </td>
+                    <td>Understanding which features help and improving the app.</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -298,7 +313,8 @@
           <section id="ai-processing">
             <h2>5. What goes to AI and product lookup providers</h2>
             <p>
-              Food photo scans are sent through our backend to OpenAI’s API. The
+              Food photo scans are sent through our backend to Anthropic’s API
+              (Claude). The
               analysis request can contain the image and relevant profile
               context: pregnancy week, dietary and cultural preferences,
               ingredient avoidances, reported conditions, goals, food concerns,
@@ -309,20 +325,24 @@
             <p>
               Barcode scans query Open Food Facts using the barcode. Product
               names, ingredients, allergen tags, and nutrition returned from
-              that service may then be sent to OpenAI with contextual
+              that service may then be sent to Anthropic with contextual
               information for analysis. The barcode lookup itself is not
               designed to send your full pregnancy profile to Open Food Facts.
             </p>
             <p>
-              OpenAI states that API data is not used to train its models by
-              default unless the customer opts in. Its standard abuse monitoring
-              retention can be up to 30 days, with exceptions and configuration
-              dependent controls. We have not represented Embryly as having a
-              zero data retention arrangement. See
-              <a href="https://developers.openai.com/api/docs/guides/your-data"
-                >OpenAI’s API data controls</a
-              >. Consumer ChatGPT settings do not control this app’s API
-              requests.
+              Anthropic states that it does not use inputs and outputs from its
+              commercial API to train its models by default. Data is retained
+              under Anthropic’s commercial terms and usage policies; we have
+              not represented Embryly as having a zero data retention
+              arrangement. See
+              <a href="https://privacy.anthropic.com"
+                >Anthropic’s Privacy Center</a
+              >.
+            </p>
+            <p>
+              When a meal has no picture, its name is sent to OpenAI’s image
+              API to create one. Only the meal name is sent, not your profile
+              or pregnancy information.
             </p>
             <p>
               The prepared meal catalog uses matching rules; selecting a daily
@@ -336,7 +356,9 @@
             <h2>6. Storage, sharing, and current photo limitations</h2>
             <p>
               Supabase provides authentication, databases, storage, and backend
-              functions used by the app. OpenAI processes scan requests. Apple
+              functions used by the app. Anthropic processes scan requests and
+              OpenAI creates food pictures from meal names. PostHog stores
+              optional usage analytics if you opt in. Apple
               and, if you choose it, Google handle sign in; Apple also handles
               purchases. Our subscription backend verifies transactions and
               access. Hosting and email providers process website requests and
@@ -412,6 +434,11 @@
               <li>
                 Review and change editable preferences and profile information
                 in the app. Future recommendations use the saved settings.
+              </li>
+              <li>
+                Turn usage analytics on or off at any time in App settings,
+                under Privacy. Turning it off stops future collection; contact
+                us to delete analytics already recorded.
               </li>
               <li>
                 Revoke camera, selected photo, or notification permissions in
@@ -540,10 +567,20 @@
               requires them.
             </p>
             <p>
-              The current app contains an analytics acknowledgment, but no
-              active third party product analytics integration was established
-              by this code review. Essential operational logs are separate from
-              optional analytics. We do not treat a Do Not Track signal as a
+              <strong>App usage analytics.</strong> The app uses PostHog for
+              optional product analytics. It is off unless you opt in, either
+              during onboarding or later in App settings, and the app works the
+              same whether or not you do. When you opt in, the app sends the
+              usage information described in section 2, linked to your account
+              identifier, email, and name, to PostHog’s servers in the United
+              States. It does not send your health or pregnancy answers, meal
+              names, photos, or nutrient values. We use it only to understand
+              how the app is used and to improve it, never for advertising or
+              cross-app tracking. Analytics events are kept for up to 12 months.
+              You can withdraw consent in App settings at any time; that stops
+              future collection, and you can ask us to delete what was already
+              recorded. Essential operational logs are separate from optional
+              analytics. We do not treat a Do Not Track signal as a
               substitute for legally required opt out mechanisms. Global Privacy
               Control must be honored where applicable to a covered activity.
             </p>
