@@ -49,7 +49,7 @@ Melt the chocolate in short bursts in the microwave, stirring often. Hold each b
 
 ## Chocolate strawberries and gestational diabetes
 
-Strawberries bring fiber, while the chocolate brings sugar. If you have gestational diabetes, the [NIDDK](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/gestational/management-treatment) says your health care team will help you build an eating plan. Many people find a few berries dipped in a thin coat of dark chocolate, eaten after a meal with protein, fits more easily than a big gift box. Ask your dietitian how a treat like this fits your targets.
+Strawberries bring fiber, while the chocolate brings sugar. If you have gestational diabetes, the [NIDDK](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/gestational/management-treatment) says your health care team will help you build an eating plan. Many people find a few berries dipped in a thin coat of dark chocolate, eaten after a meal with protein, fit more easily than a big gift box. Ask your dietitian how a treat like this fits your targets.
 
 If you are planning a full celebration, our [Valentine's Day dinner while pregnant](https://www.embryly.com/blog/valentines-day-dinner-while-pregnant.html) guide covers the rest of the menu.
 
